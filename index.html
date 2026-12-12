@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>block-headway · قدرة الخط</title>
+<meta name="description" content="كم قطار في الساعة يستحمل خط سكة حديد؟ حاسبة مسافة الأمان والقدرة من مسافة الفرملة والبلوكات وزمن الوقوف.">
+<style>
+:root{
+  --bg:#0b1017; --panel:#121a24; --panel2:#16202c; --line:#243141;
+  --ink:#e8eef6; --dim:#8fa3b8; --acc:#57c8ff; --good:#3ddc97;
+  --warn:#ffc247; --bad:#ff6b6b; --rail:#8d7bff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 700px at 80% -10%,#152536 0%,var(--bg) 55%) no-repeat,var(--bg);
+  color:var(--ink);font-family:"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;
+  line-height:1.55;-webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 64px}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between;margin-bottom:22px}
+h1{font-size:clamp(24px,4vw,36px);margin:0 0 6px;letter-spacing:-.5px}
+h1 span{color:var(--acc)}
+.lede{margin:0;color:var(--dim);max-width:60ch;font-size:15px}
+#lang{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;
+  padding:7px 16px;font:inherit;font-size:13px;cursor:pointer}
+#lang:hover{border-color:var(--acc);color:var(--acc)}
+.grid{display:grid;grid-template-columns:minmax(280px,340px) 1fr;gap:18px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:0 0 12px;font-weight:600}
+.ctl{margin-bottom:13px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim);margin-bottom:5px}
+.ctl label b{color:var(--ink);font-weight:600}
+.ctl input[type=range]{width:100%;accent-color:var(--acc);margin:0}
+.num{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.presets button{border:1px solid var(--line);background:var(--panel2);color:var(--dim);
+  border-radius:8px;padding:6px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.presets button:hover{color:var(--ink);border-color:var(--acc)}
+.hero{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;
+  border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px}
+.big{font-size:clamp(44px,8vw,68px);line-height:1;font-weight:700;letter-spacing:-2px}
+.big small{font-size:.3em;font-weight:500;color:var(--dim);letter-spacing:0;margin-inline-start:6px}
+.verdict{font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid;white-space:nowrap}
+.v-ok{color:var(--good);border-color:#245c45;background:#0f2a20}
+.v-warn{color:var(--warn);border-color:#5c4a1f;background:#2a2410}
+.v-bad{color:var(--bad);border-color:#5c2626;background:#2a1414}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat dt{font-size:12px;color:var(--dim);margin:0 0 3px}
+.stat dd{margin:0;font-size:19px;font-weight:600}
+.stat dd small{font-size:11px;color:var(--dim);font-weight:400}
+.bar{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:4px 0 6px;border:1px solid var(--line)}
+.bar div{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--dim)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:5px}
+canvas{width:100%;display:block;border-radius:8px}
+.chart{margin-top:6px}
+.chart .cap{font-size:12px;color:var(--dim);margin:6px 2px 0}
+.warnbox{border:1px solid #5c2626;background:#2a1414;color:#ffb3b3;border-radius:10px;
+  padding:9px 12px;font-size:13px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:start;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:12px}
+td.n{white-space:nowrap}
+.notes{margin-top:18px;font-size:13px;color:var(--dim)}
+.notes h2{color:var(--ink);font-size:15px;margin:0 0 8px}
+.notes ul{margin:0;padding-inline-start:18px}
+.notes li{margin-bottom:6px}
+footer{margin-top:26px;font-size:12px;color:#64798f;border-top:1px solid var(--line);padding-top:14px}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>block-headway <span>·</span> <span id="t-title">قدرة الخط</span></h1>
+    <p class="lede" id="t-lede">كم قطار في الساعة يستحمل خط سكة حديد؟ القدرة بتتحدد بمسافة الفرملة وزمن البلوك وزمن الوقوف في المحطة، مش بالسرعة لوحدها. الحاسبة دي بتطلع مسافة الأمان والقدرة، وبتوريك إن زيادة السرعة بعد نقطة معينة بتقلل القدرة.</p>
+  </div>
+  <button id="lang">English</button>
+</header>
+
+<div class="grid">
+  <div>
+    <div class="panel">
+      <h2 id="t-controls">متغيرات الخط</h2>
+      <div class="presets" id="presets"></div>
+      <div id="controls"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <div id="warn" class="warnbox" style="display:none"></div>
+      <div class="hero">
+        <div>
+          <div class="big"><span id="v-cap" class="num">–</span><small id="t-perhr">قطار/ساعة</small></div>
+          <div style="font-size:13px;color:var(--dim)" id="v-sub"></div>
+        </div>
+        <div class="verdict" id="verdict">–</div>
+      </div>
+      <dl class="stats">
+        <div class="stat"><dt id="t-hst">زمن الأمان مع الوقوف</dt><dd><span id="v-hst" class="num">–</span> <small id="t-sec">ثانية</small></dd></div>
+        <div class="stat"><dt id="t-hsig">زمن الأمان بدون وقوف</dt><dd><span id="v-hsig" class="num">–</span> <small id="t-sec2">ثانية</small></dd></div>
+        <div class="stat"><dt id="t-db">مسافة الفرملة</dt><dd><span id="v-db" class="num">–</span> <small>m</small></dd></div>
+        <div class="stat"><dt id="t-minblock">أقل طول بلوك مسموح</dt><dd><span id="v-minblock" class="num">–</span> <small>m</small></dd></div>
+      </dl>
+
+      <div style="font-size:12px;color:var(--dim);margin-bottom:2px" id="t-split">تقسيم زمن الأمان</div>
+      <div class="bar" id="bar">
+        <div id="b-react" style="background:#57c8ff"></div>
+        <div id="b-clear" style="background:#8d7bff"></div>
+        <div id="b-margin" style="background:#3ddc97"></div>
+        <div id="b-dwell" style="background:#ffc247"></div>
+      </div>
+      <div class="legend" id="legend"></div>
+
+      <div class="chart" style="margin-top:16px">
+        <canvas id="c1" height="290"></canvas>
+        <div class="cap" id="t-cap1">القدرة مع تغيير سرعة الخط. النقطة الزرقاء وضعك الحالي، والخط الأخضر أعلى قدرة ممكنة عند أطوال البلوكات والوقوف الحاليين.</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2 id="t-save">إيه اللي يوصّلك للهدف؟</h2>
+      <table>
+        <thead><tr><th id="t-th1">المتغير</th><th id="t-th2">المطلوب</th><th id="t-th3">عندك</th></tr></thead>
+        <tbody id="savebody"></tbody>
+      </table>
+      <div class="chart" style="margin-top:14px">
+        <canvas id="c2" height="240"></canvas>
+        <div class="cap" id="t-cap2">القدرة مع تغيير زمن الوقوف في المحطة، وباقي المتغيرات ثابتة.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <h2 id="t-limits">الحدود الصادقة</h2>
+  <ul id="limits-list"></ul>
+</div>
+
+<footer>
+  <span id="t-foot">مشروع مفتوح المصدر · <a href="https://github.com/shenoudaemad/block-headway">الكود على GitHub</a> · رخصة MIT</span>
+</footer>
+</div>
+<script src="model.js"></script>
+<script>
+
+(function(){
+'use strict';
+var B = window.BlockHeadway;
+var $ = function(id){ return document.getElementById(id); };
+var lang = 'ar';
+
+var I18N = {
+  ar: {
+    title:'قدرة الخط', lang:'English', dir:'rtl',
+    lede:'كم قطار في الساعة يستحمل خط سكة حديد؟ القدرة بتتحدد بمسافة الفرملة وزمن البلوك وزمن الوقوف في المحطة، مش بالسرعة لوحدها. الحاسبة دي بتطلع مسافة الأمان والقدرة، وبتوريك إن زيادة السرعة بعد نقطة معينة بتقلل القدرة.',
+    controls:'متغيرات الخط', perhr:'قطار/ساعة', sec:'ثانية', sec2:'ثانية',
+    hst:'زمن الأمان مع الوقوف', hsig:'زمن الأمان بدون وقوف', db:'مسافة الفرملة', minblock:'أقل طول بلوك مسموح',
+    split:'تقسيم زمن الأمان', lreact:'رد الفعل', lclear:'تخليص مسافة الفرملة والبلوك', lmargin:'هامش', ldwell:'وقوف المحطة',
+    cap1:'القدرة مع تغيير سرعة الخط. النقطة الزرقاء وضعك الحالي، والنقطة الخضراء أعلى قدرة ممكنة بنفس البلوكات والوقوف.',
+    cap2:'القدرة مع تغيير زمن الوقوف في المحطة، وباقي المتغيرات ثابتة.',
+    save:'إيه اللي يوصّلك للهدف؟', th1:'المتغير', th2:'المطلوب', th3:'عندك',
+    limits:'الحدود الصادقة',
+    foot:'مشروع مفتوح المصدر · <a href="https://github.com/shenoudaemad/block-headway">الكود على GitHub</a> · رخصة MIT',
+    ok:'الهدف متحقق', near:'قريب من الهدف', far:'تحت الهدف',
+    sub:'زمن وقوف {d} ثانية على خط {v} كم/س',
+    dwell:'أقصى زمن وقوف', block:'أقصى طول بلوك', brake:'أقل فرملة',
+    impossible:'مستحيل عند السرعة دي',
+    warn:'طول البلوك {b} م أقل من مسافة الفرملة + طول القطار ({m} م). يعني القطار مش هيلاقي مسافة يقف فيها جوه بلوك واحد، والقدرة اللي تحت محسوبة على ده.',
+    peak:'أعلى قدرة عند {v} كم/س'
+  },
+  en: {
+    title:'line capacity', lang:'العربية', dir:'ltr',
+    lede:'How many trains an hour can a signalled line carry? Capacity is set by braking distance, block length and station dwell, not by line speed alone. This computes the safe headway and the capacity, and shows that past a point more speed costs capacity.',
+    controls:'Line inputs', perhr:'trains/h', sec:'s', sec2:'s',
+    hst:'headway with dwell', hsig:'headway without dwell', db:'braking distance', minblock:'minimum block length',
+    split:'Where the headway goes', lreact:'reaction', lclear:'clearing braking distance and block', lmargin:'margin', ldwell:'station dwell',
+    cap1:'Capacity against line speed. Blue is where you are, green is the best this block length and dwell can do.',
+    cap2:'Capacity against station dwell, everything else held still.',
+    save:'What would get you to the target?', th1:'Lever', th2:'Needed', th3:'You have',
+    limits:'Honest limits',
+    foot:'Open source · <a href="https://github.com/shenoudaemad/block-headway">code on GitHub</a> · MIT licence',
+    ok:'target met', near:'close to target', far:'below target',
+    sub:'a {v} km/h line with {d} s of station dwell',
+    dwell:'most dwell allowed', block:'longest block allowed', brake:'least braking needed',
+    impossible:'impossible at this speed',
+    warn:'The {b} m block is shorter than the braking distance plus the train ({m} m), so a train cannot stop inside one block. The capacity below is computed with that block anyway.',
+    peak:'best capacity at {v} km/h'
+  }
+};
+
+var LIMITS = {
+  ar:[
+    'موديل مبسّط لإشارات البلوك الثابت: القطار اللي ورا بيسيب مسافة = مسافة الفرملة + طول القطار + بلوك كامل. الإشارات الحقيقية بتحسب عدد البلوكات بين القطراين، وده بيغيّر الأرقام.',
+    'فرملة ثابتة. الفرملة الحقيقية بتتغير مع الميل والرطوبة والأحمال، والقدرة بتتحدد بأضعف قطار مش بأحسن واحد.',
+    'مفيش قطارات مختلطة: كله بنفس السرعة والفرملة. الخلط بين قطار سريع وبطيء بيقلل القدرة بشكل كبير.',
+    'الوقوف قيمة واحدة لكل محطة، ومفيش حساب لإعادة احتلال الرصيف ولا لتعارضات التقاطعات ولا لإشارات الدخول.',
+    'النتيجة قدرة نظرية على خط مثالي، مش جدول تشغيل ولا وعد بقدرة حقيقية.',
+    'الأرقام الافتراضية افتراضات معلنة، مش قياسات من خط حقيقي.'
+  ],
+  en:[
+    'Simplified fixed-block signalling: the following train keeps braking distance + train length + one full block. Real signalling counts blocks between trains, which changes the numbers.',
+    'Constant braking rate. Real braking varies with gradient, rail condition and load, and capacity is set by the weakest train, not the best one.',
+    'No mixed traffic: every train has the same speed and braking. Mixing fast and slow trains cuts capacity a lot.',
+    'Dwell is one number per station, and platform reoccupation, junction conflicts and approach signals are not modelled.',
+    'This is a theoretical capacity on an ideal line, not a timetable and not a promise of real capacity.',
+    'Every default is a stated assumption, not a measurement from a real line.'
+  ]
+};
+
+var CONTROLS = [
+  {k:'speedKmh', min:20, max:320, step:5, unit:'km/h', ar:'سرعة الخط', en:'line speed'},
+  {k:'brake', min:0.2, max:1.2, step:0.05, unit:'m/s²', ar:'فرملة الخدمة', en:'service braking', dec:2},
+  {k:'react', min:0, max:10, step:0.5, unit:'s', ar:'رد الفعل وبناء الفرملة', en:'reaction and build-up'},
+  {k:'trainLen', min:50, max:500, step:10, unit:'m', ar:'طول القطار', en:'train length'},
+  {k:'blockLen', min:200, max:4000, step:50, unit:'m', ar:'طول البلوك', en:'block length'},
+  {k:'dwell', min:0, max:180, step:5, unit:'s', ar:'زمن الوقوف بالمحطة', en:'station dwell'},
+  {k:'margin', min:0, max:60, step:5, unit:'s', ar:'هامش أمان', en:'separation margin'},
+  {k:'target', min:4, max:40, step:1, unit:'t/h', ar:'القدرة المطلوبة', en:'target capacity'}
+];
+
+var PRESETS = [
+  {ar:'خط رئيسي ١٢٠', en:'main line 120', p:{}},
+  {ar:'مترو ٨٠', en:'metro 80', p:{speedKmh:80, brake:0.9, react:2, trainLen:120, blockLen:600, dwell:30, margin:15, target:24}},
+  {ar:'خط سريع ٢٥٠', en:'high speed 250', p:{speedKmh:250, brake:0.7, react:4, trainLen:400, blockLen:4000, dwell:60, margin:25, target:15}},
+  {ar:'سكة قديمة ٦٠', en:'old line 60', p:{speedKmh:60, brake:0.4, react:5, trainLen:250, blockLen:1200, dwell:60, margin:30, target:8}},
+  {ar:'محطة مزدحمة', en:'busy station', p:{dwell:120, target:18}}
+];
+
+var state = {};
+B && Object.keys(B.DEFAULTS).forEach(function(k){ state[k] = B.DEFAULTS[k]; });
+state.target = 20;
+
+function fmt(v, d){
+  if (!isFinite(v)) return '–';
+  return v.toLocaleString('en-US', {minimumFractionDigits:d===undefined?0:d, maximumFractionDigits:d===undefined?0:d});
+}
+
+function buildControls(){
+  var host = $('controls');
+  host.innerHTML = '';
+  CONTROLS.forEach(function(c){
+    var wrap = document.createElement('div');
+    wrap.className = 'ctl';
+    var id = 'c-' + c.k;
+    wrap.innerHTML = '<label for="'+id+'"><span>'+c.ar+' · '+c.en+'</span><b id="'+id+'-v"></b></label>' +
+      '<input type="range" id="'+id+'" min="'+c.min+'" max="'+c.max+'" step="'+c.step+'">';
+    host.appendChild(wrap);
+    var input = wrap.querySelector('input');
+    input.value = state[c.k];
+    input.addEventListener('input', function(){
+      state[c.k] = parseFloat(input.value);
+      clearPresets();
+      render();
+    });
+  });
+}
+
+function clearPresets(){
+  Array.prototype.forEach.call(document.querySelectorAll('#presets button'), function(b){ b.classList.remove('on'); });
+}
+
+function buildPresets(){
+  var host = $('presets');
+  host.innerHTML = '';
+  PRESETS.forEach(function(pr){
+    var b = document.createElement('button');
+    b.textContent = pr[lang];
+    b.addEventListener('click', function(){
+      Object.keys(B.DEFAULTS).forEach(function(k){ state[k] = B.DEFAULTS[k]; });
+      state.target = 20;
+      Object.keys(pr.p).forEach(function(k){ state[k] = pr.p[k]; });
+      syncInputs(); clearPresets(); b.classList.add('on'); render();
+    });
+    host.appendChild(b);
+  });
+}
+
+function syncInputs(){
+  CONTROLS.forEach(function(c){ var el = $('c-' + c.k); if (el) el.value = state[c.k]; });
+}
+
+function showControlValues(){
+  CONTROLS.forEach(function(c){
+    var el = $('c-' + c.k + '-v');
+    if (!el) return;
+    var d = c.dec !== undefined ? c.dec : (c.step < 1 ? 1 : 0);
+    el.innerHTML = '<bdi dir="ltr">' + fmt(state[c.k], d) + ' ' + c.unit + '</bdi>';
+  });
+}
+
+function render(){
+  if (!B) return;
+  var T = I18N[lang];
+  var r = B.simulate(state);
+  showControlValues();
+
+  $('v-cap').textContent = r.capacity.toFixed(1);
+  $('v-sub').textContent = T.sub.replace('{v}', fmt(state.speedKmh)).replace('{d}', fmt(state.dwell));
+  $('v-hst').textContent = r.hStation.toFixed(1);
+  $('v-hsig').textContent = r.hSignal.toFixed(1);
+  $('v-db').textContent = fmt(r.dBrake, 0);
+  $('v-minblock').textContent = fmt(r.minBlock, 0);
+
+  var v = $('verdict');
+  var ratio = r.capacity / state.target;
+  if (ratio >= 1) { v.className = 'verdict v-ok'; v.textContent = T.ok; }
+  else if (ratio >= 0.9) { v.className = 'verdict v-warn'; v.textContent = T.near; }
+  else { v.className = 'verdict v-bad'; v.textContent = T.far; }
+
+  var w = $('warn');
+  if (r.blockTooShort) {
+    w.style.display = 'block';
+    w.textContent = T.warn.replace('{b}', fmt(state.blockLen)).replace('{m}', fmt(r.minBlock, 0));
+  } else { w.style.display = 'none'; }
+
+  var total = r.hStation;
+  [['b-react', state.react], ['b-clear', r.tClear], ['b-margin', state.margin], ['b-dwell', state.dwell]]
+    .forEach(function(s){ $(s[0]).style.width = (s[1] / total * 100).toFixed(2) + '%'; });
+  var lg = $('legend');
+  lg.innerHTML = '';
+  [['#57c8ff', T.lreact + ' ' + fmt(state.react, 1) + 's'],
+   ['#8d7bff', T.lclear + ' ' + fmt(r.tClear, 1) + 's'],
+   ['#3ddc97', T.lmargin + ' ' + fmt(state.margin, 0) + 's'],
+   ['#ffc247', T.ldwell + ' ' + fmt(state.dwell, 0) + 's']].forEach(function(it){
+    var s = document.createElement('span');
+    s.innerHTML = '<i style="background:' + it[0] + '"></i><bdi dir="ltr">' + it[1] + '</bdi>';
+    lg.appendChild(s);
+  });
+
+  var rows = [
+    {label:T.dwell, val:B.requiredFor('dwell', state.target, state), unit:'s', have:state.dwell, dec:0},
+    {label:T.block, val:B.requiredFor('blockLen', state.target, state), unit:'m', have:state.blockLen, dec:0},
+    {label:T.brake, val:B.requiredFor('brake', state.target, state), unit:'m/s²', have:state.brake, dec:2}
+  ];
+  var body = $('savebody');
+  body.innerHTML = '';
+  rows.forEach(function(row){
+    var tr = document.createElement('tr');
+    var need = row.val === null ? T.impossible : '<bdi dir="ltr">' + fmt(row.val, row.dec) + ' ' + row.unit + '</bdi>';
+    tr.innerHTML = '<td>' + row.label + '</td><td class="n">' + need + '</td><td class="n"><bdi dir="ltr">' +
+      fmt(row.have, row.dec) + ' ' + row.unit + '</bdi></td>';
+    body.appendChild(tr);
+  });
+
+  drawSpeed(r);
+  drawDwell();
+}
+
+function setupCanvas(cv, hCss){
+  var dpr = window.devicePixelRatio || 1;
+  var w = cv.clientWidth || 600;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(hCss * dpr);
+  cv.style.height = hCss + 'px';
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return {ctx:ctx, w:w, h:hCss};
+}
+
+function axes(ctx, box, xmin, xmax, ymin, ymax, xlab, ylab, yfmt){
+  var pad = {l:46, r:12, t:10, b:36};
+  var w = box.w - pad.l - pad.r, h = box.h - pad.t - pad.b;
+  ctx.clearRect(0,0,box.w,box.h);
+  ctx.font = '11px "Segoe UI",Tahoma,sans-serif';
+  ctx.strokeStyle = '#243141'; ctx.lineWidth = 1;
+  var i, x, y, val;
+  for (i = 0; i <= 4; i++) {
+    y = pad.t + h * i / 4;
+    val = ymax - (ymax - ymin) * i / 4;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + w, y); ctx.stroke();
+    ctx.fillStyle = '#8fa3b8'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText(yfmt ? yfmt(val) : val.toFixed(0), pad.l - 6, y);
+  }
+  for (i = 0; i <= 4; i++) {
+    x = pad.l + w * i / 4;
+    val = xmin + (xmax - xmin) * i / 4;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + h); ctx.stroke();
+    ctx.fillStyle = '#8fa3b8'; ctx.textBaseline = 'top';
+    ctx.textAlign = i === 0 ? 'left' : (i === 4 ? 'right' : 'center');
+    ctx.fillText(Math.round(val) + '', x, pad.t + h + 6);
+  }
+  ctx.textAlign = 'center';
+  ctx.fillText(xlab, pad.l + w / 2, box.h - 8);
+  ctx.save();
+  ctx.translate(12, pad.t + h / 2); ctx.rotate(-Math.PI/2);
+  ctx.textAlign = 'center'; ctx.fillText(ylab, 0, 0);
+  ctx.restore();
+  return {pad:pad, w:w, h:h,
+    X:function(v){ return pad.l + (v - xmin) / (xmax - xmin) * w; },
+    Y:function(v){ return pad.t + (ymax - v) / (ymax - ymin) * h; }};
+}
+
+function drawSpeed(r){
+  var cv = $('c1');
+  var box = setupCanvas(cv, 290);
+  var ctx = box.ctx;
+  var pts = B.sweepSpeed(state, 20, 320, 2);
+  var caps = pts.map(function(p){ return p.capacity; });
+  var ymin = Math.max(0, Math.floor(Math.min.apply(null, caps)) - 2);
+  var ymax = Math.ceil(Math.max.apply(null, caps)) + 2;
+  var ax = axes(ctx, box, 20, 320, ymin, ymax, 'km/h', I18N[lang].perhr);
+  ctx.strokeStyle = '#57c8ff'; ctx.lineWidth = 2; ctx.beginPath();
+  pts.forEach(function(p, i){
+    var x = ax.X(p.speedKmh), y = ax.Y(Math.max(ymin, Math.min(ymax, p.capacity)));
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  var peakV = B.peakSpeed(state);
+  var peakCap = B.simulate(Object.assign({}, state, {speedKmh: peakV})).capacity;
+  var px = ax.X(Math.max(20, Math.min(320, peakV)));
+  ctx.fillStyle = '#3ddc97';
+  ctx.beginPath(); ctx.arc(px, ax.Y(peakCap), 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#57c8ff'; ctx.setLineDash([3,3]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(ax.X(state.speedKmh), ax.pad.t); ctx.lineTo(ax.X(state.speedKmh), ax.pad.t + ax.h); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#57c8ff';
+  ctx.beginPath(); ctx.arc(ax.X(state.speedKmh), ax.Y(Math.max(ymin, Math.min(ymax, r.capacity))), 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3ddc97'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = '11px "Segoe UI",Tahoma,sans-serif';
+  ctx.fillText(I18N[lang].peak.replace('{v}', fmt(peakV, 0)), px, ax.Y(peakCap) - 8);
+}
+
+function drawDwell(){
+  var cv = $('c2');
+  var box = setupCanvas(cv, 240);
+  var ctx = box.ctx;
+  var pts = [], d;
+  for (d = 0; d <= 180; d += 5) {
+    pts.push({d:d, capacity: B.simulate(Object.assign({}, state, {dwell:d})).capacity});
+  }
+  var caps = pts.map(function(p){ return p.capacity; });
+  var ymin = Math.max(0, Math.floor(Math.min.apply(null, caps)) - 1);
+  var ymax = Math.ceil(Math.max.apply(null, caps)) + 1;
+  var ax = axes(ctx, box, 0, 180, ymin, ymax, 's', I18N[lang].perhr);
+  ctx.strokeStyle = '#ffc247'; ctx.lineWidth = 2; ctx.beginPath();
+  pts.forEach(function(p, i){
+    var x = ax.X(p.d), y = ax.Y(Math.max(ymin, Math.min(ymax, p.capacity)));
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.strokeStyle = '#57c8ff'; ctx.setLineDash([3,3]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(ax.X(state.dwell), ax.pad.t); ctx.lineTo(ax.X(state.dwell), ax.pad.t + ax.h); ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function applyLang(){
+  var T = I18N[lang];
+  document.documentElement.lang = lang;
+  document.documentElement.dir = T.dir;
+  $('lang').textContent = T.lang;
+  $('t-title').textContent = T.title;
+  $('t-lede').textContent = T.lede;
+  $('t-controls').textContent = T.controls;
+  $('t-perhr').textContent = T.perhr;
+  $('t-sec').textContent = T.sec;
+  $('t-sec2').textContent = T.sec2;
+  $('t-hst').textContent = T.hst;
+  $('t-hsig').textContent = T.hsig;
+  $('t-db').textContent = T.db;
+  $('t-minblock').textContent = T.minblock;
+  $('t-split').textContent = T.split;
+  $('t-cap1').textContent = T.cap1;
+  $('t-cap2').textContent = T.cap2;
+  $('t-save').textContent = T.save;
+  $('t-th1').textContent = T.th1;
+  $('t-th2').textContent = T.th2;
+  $('t-th3').textContent = T.th3;
+  $('t-limits').textContent = T.limits;
+  $('t-foot').innerHTML = T.foot;
+  CONTROLS.forEach(function(c){
+    var lab = document.querySelector('label[for="c-' + c.k + '"] span');
+    if (lab) lab.textContent = (lang === 'ar' ? c.ar + ' · ' + c.en : c.en + ' · ' + c.ar);
+  });
+  var ul = $('limits-list');
+  ul.innerHTML = '';
+  LIMITS[lang].forEach(function(t){
+    var li = document.createElement('li');
+    li.textContent = t;
+    ul.appendChild(li);
+  });
+  buildPresets();
+  render();
+}
+
+var q = (location.search.match(/[?&]lang=(ar|en)/) || [])[1];
+if (q) lang = q;
+$('lang').addEventListener('click', function(){
+  lang = lang === 'ar' ? 'en' : 'ar';
+  applyLang();
+});
+window.addEventListener('resize', function(){ render(); });
+
+buildControls();
+applyLang();
+})();
+
+</script>
+</body>
+</html>
