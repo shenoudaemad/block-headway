@@ -6,6 +6,22 @@
 
 جرّبه في ٣٠ ثانية: <https://shenoudaemad.github.io/block-headway/>
 
+## الصور · Screenshots
+
+صور من تشغيل الصفحة نفسها، والرسم البياني محسوب بـ`model.py` من أرقام المشروع.
+
+**١. الصفحة (عربي): الخط الرئيسي ٢٤٫٥ قطار/ساعة عند ١٢٠ كم/س، وزمن الوقوف مع الوقوف ١٤٦٫٨ ثانية.**
+
+![block-headway running, main line, Arabic UI](assets/block-headway-live-ar.png)
+
+**٢. نفس الصفحة لتحت: جدول «إيه اللي يوصّلك للهدف؟» ومنحنى القدرة مع تغيير زمن الوقوف.**
+
+![block-headway results table and dwell curve, Arabic UI](assets/block-headway-results-ar.png)
+
+**٣. الرسم البياني: القدرة مقابل سرعة الخط لثلاث أطوال بلوك.**
+
+![block-headway chart: capacity vs line speed for three block lengths](assets/block-headway-chart.png)
+
 ## المشكلة
 
 سرعة أعلى معناها رحلة أسرع، لكن معناها كمان مسافة فرملة أطول، وبلوكات أطول، وزمن أمان أكبر بين كل قطار واللي بعده. يعني في نقطة معينة، كل كيلومتر زيادة في السرعة بيقلل عدد القطارات اللي الخط بيستحملها في الساعة. الأداة دي بتحسب القدرة وزمن الأمان ومسافة الفرملة، وبتوريك النقطة اللي بعدها السرعة بتبقى ضدك.
